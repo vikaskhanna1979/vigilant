@@ -1,0 +1,133 @@
+# PN360 backend services: build and run with Docker Compose.
+# UI (portal) is built and run on the host with: npm install && npm run dev
+
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: pn360
+      POSTGRES_PASSWORD: pn360
+      POSTGRES_DB: pn360
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pn360"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: pn360
+      RABBITMQ_DEFAULT_PASS: pn360
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  closed-loop-api:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.closed-loop-api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://pn360:pn360@postgres:5432/pn360
+      REDIS_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://pn360:pn360@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  fault-api:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.fault-api
+    ports:
+      - "8001:8001"
+    environment:
+      CORS_ORIGINS: '["*"]'
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001"]
+
+  catalog-api:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.catalog-api
+    ports:
+      - "8002:8002"
+    environment:
+      CORS_ORIGINS: '["*"]'
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8002"]
+
+  template-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.template-service
+    ports:
+      - "8003:8003"
+    environment:
+      CORS_ORIGINS: '["*"]'
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8003"]
+
+  status-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.status-service
+    ports:
+      - "8004:8004"
+    environment:
+      CORS_ORIGINS: '["*"]'
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8004"]
+
+  intent-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.intent-service
+    ports:
+      - "8005:8005"
+    environment:
+      CORS_ORIGINS: '["*"]'
+      CLOSED_LOOP_API_URL: http://closed-loop-api:8000
+      STATUS_SERVICE_URL: http://status-service:8004
+    depends_on:
+      - closed-loop-api
+      - status-service
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8005"]
+
+  aggregation-service:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.aggregation-service
+    ports:
+      - "8006:8006"
+    environment:
+      CORS_ORIGINS: '["*"]'
+      STATUS_SERVICE_URL: http://status-service:8004
+      PROMETHEUS_URL: http://host.docker.internal:9090
+    depends_on:
+      - status-service
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8006"]
+
+volumes:
+  postgres_data:

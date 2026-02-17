@@ -1,0 +1,41 @@
+module pn360-closed-loop {
+  namespace "urn:pn360:closed-loop";
+  prefix pn360-cl;
+
+  organization "PN360";
+  description "Closed-loop config, state, and intent parameters";
+
+  container closed-loops {
+    list closed-loop {
+      key "id";
+      leaf id {
+        type string;
+      }
+      leaf name {
+        type string;
+      }
+      leaf loop-type {
+        type enumeration {
+          enum service;
+          enum fault;
+        }
+      }
+      leaf state {
+        type enumeration {
+          enum draft;
+          enum active;
+          enum executing;
+          enum succeeded;
+          enum failed;
+          enum paused;
+        }
+      }
+      leaf intent {
+        type string;
+      }
+      leaf-list kpi-ids {
+        type string;
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+module pn360-kpi {
+  namespace "urn:pn360:kpi";
+  prefix pn360-kpi;
+
+  organization "PN360";
+  description "KPI/KEI and intent parameters";
+
+  container kpis {
+    list kpi {
+      key "id";
+      leaf id {
+        type string;
+      }
+      leaf name {
+        type string;
+      }
+      leaf target {
+        type decimal64 {
+          fraction-digits 2;
+        }
+      }
+      leaf unit {
+        type string;
+      }
+      leaf intent-id {
+        type string;
+      }
+    }
+  }
+}

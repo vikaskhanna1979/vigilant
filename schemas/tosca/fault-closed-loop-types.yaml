@@ -1,0 +1,58 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+description: PN360 fault closed-loop node types and topology template
+
+node_types:
+  pn360.closed_loop:
+    derived_from: tosca.nodes.Root
+    description: Closed loop (service or fault)
+    properties:
+      name:
+        type: string
+      loop_type:
+        type: string
+        default: fault
+      intent:
+        type: string
+
+  pn360.service:
+    derived_from: tosca.nodes.Root
+    description: Service entity
+    properties:
+      name:
+        type: string
+
+  pn360.fault_policy:
+    derived_from: tosca.nodes.Root
+    description: Fault policy for remediation
+    properties:
+      trigger:
+        type: string
+      action:
+        type: string
+
+  pn360.kpi:
+    derived_from: tosca.nodes.Root
+    description: KPI/KEI node
+    properties:
+      name:
+        type: string
+      target:
+        type: float
+      unit:
+        type: string
+
+topology_template:
+  description: Example fault closed-loop topology
+  node_templates:
+    fault_loop:
+      type: pn360.closed_loop
+      properties:
+        name: fault-remediation-loop
+        loop_type: fault
+        intent: Auto-heal cell outages
+    kpi_mttr:
+      type: pn360.kpi
+      properties:
+        name: MTTR
+        target: 300
+        unit: seconds

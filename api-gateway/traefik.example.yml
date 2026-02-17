@@ -1,0 +1,55 @@
+# Example Traefik config for PN360 (rate limit, auth, routing).
+# Place in your Traefik static config or use labels with Docker/Kubernetes.
+
+http:
+  routers:
+    pn360-closed-loop:
+      rule: "PathPrefix(`/api/v1/closed-loops`)"
+      service: closed-loop-api
+    pn360-fault:
+      rule: "PathPrefix(`/api/v1/alarms`)"
+      service: fault-api
+    pn360-catalog:
+      rule: "PathPrefix(`/api/v1/serviceSpecification`)"
+      service: catalog-api
+    pn360-templates:
+      rule: "PathPrefix(`/api/v1/templates`)"
+      service: template-service
+    pn360-status:
+      rule: "PathPrefix(`/api/v1/status`)"
+      service: status-service
+    pn360-intent:
+      rule: "PathPrefix(`/api/v1/chat`) || PathPrefix(`/api/v1/apply`)"
+      service: intent-service
+    pn360-aggregation:
+      rule: "PathPrefix(`/api/v1/high-level-view`)"
+      service: aggregation-service
+  services:
+    closed-loop-api:
+      loadBalancer:
+        servers:
+          - url: "http://localhost:8000"
+    fault-api:
+      loadBalancer:
+        servers:
+          - url: "http://localhost:8001"
+    catalog-api:
+      loadBalancer:
+        servers:
+          - url: "http://localhost:8002"
+    template-service:
+      loadBalancer:
+        servers:
+          - url: "http://localhost:8003"
+    status-service:
+      loadBalancer:
+        servers:
+          - url: "http://localhost:8004"
+    intent-service:
+      loadBalancer:
+        servers:
+          - url: "http://localhost:8005"
+    aggregation-service:
+      loadBalancer:
+        servers:
+          - url: "http://localhost:8006"

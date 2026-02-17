@@ -1,0 +1,34 @@
+module pn360-alarm-view {
+  namespace "urn:pn360:alarm-view";
+  prefix pn360-alarm;
+
+  organization "PN360";
+  description "Alarm and service view for fault management";
+
+  container alarms {
+    list alarm {
+      key "id";
+      leaf id {
+        type string;
+      }
+      leaf resource-id {
+        type string;
+      }
+      leaf service-id {
+        type string;
+      }
+      leaf severity {
+        type enumeration {
+          enum critical;
+          enum major;
+          enum minor;
+          enum warning;
+          enum cleared;
+        }
+      }
+      leaf acknowledged {
+        type boolean;
+      }
+    }
+  }
+}

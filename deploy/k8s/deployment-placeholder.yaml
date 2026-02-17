@@ -1,0 +1,44 @@
+# Kubernetes deployment placeholder for PN360 services.
+# Replace image and env with your registry and config.
+#
+# Example for closed-loop-api:
+# apiVersion: apps/v1
+# kind: Deployment
+# metadata:
+#   name: closed-loop-api
+# spec:
+#   replicas: 2
+#   selector:
+#     matchLabels:
+#       app: closed-loop-api
+#   template:
+#     metadata:
+#       labels:
+#         app: closed-loop-api
+#     spec:
+#       containers:
+#         - name: closed-loop-api
+#           image: your-registry/pn360-closed-loop-api:latest
+#           ports:
+#             - containerPort: 8000
+#           livenessProbe:
+#             httpGet:
+#               path: /health
+#               port: 8000
+#             initialDelaySeconds: 10
+#             periodSeconds: 10
+#           readinessProbe:
+#             httpGet:
+#               path: /ready
+#               port: 8000
+#             initialDelaySeconds: 5
+#             periodSeconds: 5
+#           env:
+#             - name: DATABASE_URL
+#               valueFrom:
+#                 secretKeyRef:
+#                   name: pn360-secrets
+#                   key: database-url
+---
+# Add similar Deployment and Service for: fault-api, catalog-api, template-service,
+# status-service, intent-service, aggregation-service. Use health/ready endpoints.
