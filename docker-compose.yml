@@ -100,6 +100,37 @@ services:
       CORS_ORIGINS: '["*"]'
     command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8004"]
 
+  closed-loop-executor:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.closed-loop-executor
+    ports:
+      - "8007:8007"
+    environment:
+      CLOSED_LOOP_API_URL: http://closed-loop-api:8000
+      FAULT_API_URL: http://fault-api:8001
+      STATUS_SERVICE_URL: http://status-service:8004
+      AGGREGATION_SERVICE_URL: http://aggregation-service:8006
+      POLL_INTERVAL_SECONDS: "30"
+    depends_on:
+      - closed-loop-api
+      - fault-api
+      - status-service
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8007"]
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.orchestrator
+    ports:
+      - "8008:8008"
+    environment:
+      EXECUTION_AGENT_URLS: http://closed-loop-executor:8007
+      TRIGGER_TIMEOUT_SECONDS: "60"
+    depends_on:
+      - closed-loop-executor
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8008"]
+
   intent-service:
     build:
       context: .

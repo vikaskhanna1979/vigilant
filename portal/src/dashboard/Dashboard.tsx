@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import AskAI from '../components/AskAI'
 import LifecycleNodeDiagram from '../components/LifecycleNodeDiagram'
 import { fetchClosedLoops, type ClosedLoopItem, type KpiTarget } from '../api/closedLoops'
+import { fetchAgents, triggerRun, type AgentCard } from '../api/orchestrator'
 import { INTENT_DOMAIN_LABELS } from '../data/intentTemplates'
 
 const AGGREGATION_API = import.meta.env.VITE_AGGREGATION_API_URL || 'http://localhost:8006'
@@ -47,6 +48,9 @@ export default function Dashboard() {
   const rowRefs = useRef<Record<DashboardTab, HTMLDivElement | null>>({ 'closed-loops': null, alerts: null, tickets: null })
   const [loops, setLoops] = useState<ClosedLoopItem[]>([])
   const [aggregation, setAggregation] = useState<AggregationData | null>(null)
+  const [agents, setAgents] = useState<AgentCard[]>([])
+  const [triggering, setTriggering] = useState(false)
+  const [triggerMessage, setTriggerMessage] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -69,18 +73,42 @@ export default function Dashboard() {
     }
   }, [])
 
+  const loadAgents = useCallback(async () => {
+    try {
+      const list = await fetchAgents()
+      setAgents(list)
+    } catch {
+      setAgents([])
+    }
+  }, [])
+
+  const handleTriggerRun = useCallback(async () => {
+    setTriggering(true)
+    setTriggerMessage(null)
+    try {
+      const result = await triggerRun({ trigger: 'alarm' })
+      setTriggerMessage(`Triggered ${result.agents_invoked} agent(s). Results: ${JSON.stringify(result.results?.length ?? 0)}`)
+      loadLoops()
+      loadAgents()
+    } catch (e) {
+      setTriggerMessage(e instanceof Error ? e.message : 'Trigger failed')
+    } finally {
+      setTriggering(false)
+    }
+  }, [loadLoops, loadAgents])
+
   useEffect(() => {
     let cancelled = false
     async function load() {
       setLoading(true)
       setError('')
-      await Promise.all([loadLoops(), loadAggregation()])
+      await Promise.all([loadLoops(), loadAggregation(), loadAgents()])
       if (!cancelled) setLoading(false)
     }
     load()
-    const t = setInterval(() => { loadLoops(); loadAggregation() }, POLL_INTERVAL_MS)
+    const t = setInterval(() => { loadLoops(); loadAggregation(); loadAgents() }, POLL_INTERVAL_MS)
     return () => { cancelled = true; clearInterval(t) }
-  }, [loadLoops, loadAggregation])
+  }, [loadLoops, loadAggregation, loadAgents])
 
   const alerts = aggregation?.alerts ?? []
   const tickets = aggregation?.tickets ?? []
@@ -249,6 +277,39 @@ export default function Dashboard() {
             ) : (
               <p className="dashboard-no-items">No open tickets.</p>
             )}
+          </div>
+        </div>
+
+        {/* Row 4: Execution agents (A2A) */}
+        <div className="dashboard-row dashboard-row-agents">
+          <h3 className="dashboard-row-title">Execution agents</h3>
+          <div className="dashboard-row-content card-panel">
+            <p className="dashboard-desc">
+              Agents discovered via A2A. Trigger runs all active closed loops on selected agents in parallel.
+            </p>
+            {agents.length > 0 ? (
+              <ul className="dashboard-item-list">
+                {agents.map((a, i) => (
+                  <li key={a.url ?? i} className="dashboard-item-row">
+                    <span className="dashboard-item-name">{a.name}</span>
+                    <span className="dashboard-item-meta">{(a.capabilities ?? []).join(', ')}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="dashboard-no-items">No agents discovered. Is the orchestrator running?</p>
+            )}
+            <div className="dashboard-trigger-row">
+              <button
+                type="button"
+                className="dashboard-trigger-btn"
+                onClick={handleTriggerRun}
+                disabled={triggering || agents.length === 0}
+              >
+                {triggering ? 'Triggering…' : 'Trigger run (alarm)'}
+              </button>
+              {triggerMessage && <span className="dashboard-trigger-msg">{triggerMessage}</span>}
+            </div>
           </div>
         </div>
       </section>

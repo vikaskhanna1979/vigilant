@@ -63,6 +63,14 @@ class ClosedLoopUpdate(BaseModel):
     kpi_targets: list[KpiTarget] | None = None
 
 
+class ExecutionStateUpdate(BaseModel):
+    """Used by executor to set execution state (executing / succeeded / failed)."""
+    state: LoopState  # EXECUTING | SUCCEEDED | FAILED
+    last_run: datetime | None = None
+    last_outcome: str | None = None  # e.g. "succeeded", "failed"
+    kpi_snapshot: dict[str, float] | None = None
+
+
 class ClosedLoopResponse(BaseModel):
     id: UUID
     name: str
@@ -74,6 +82,9 @@ class ClosedLoopResponse(BaseModel):
     steps: list[ClosedLoopStep]
     kpi_ids: list[str]
     kpi_targets: list[KpiTarget] = Field(default_factory=list)
+    last_run: datetime | None = None
+    last_outcome: str | None = None
+    kpi_snapshot: dict[str, float] | None = None
     created_at: datetime
     updated_at: datetime
 

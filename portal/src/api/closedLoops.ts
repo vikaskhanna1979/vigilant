@@ -24,6 +24,9 @@ export type ClosedLoopItem = {
   steps: unknown[]
   kpi_ids: string[]
   kpi_targets: KpiTarget[]
+  last_run: string | null
+  last_outcome: string | null
+  kpi_snapshot: Record<string, number> | null
   created_at: string
   updated_at: string
 }
@@ -66,6 +69,12 @@ function normalizeLoop(raw: Record<string, unknown>): ClosedLoopItem {
     steps: Array.isArray(raw.steps) ? raw.steps : [],
     kpi_ids: Array.isArray(raw.kpi_ids) ? raw.kpi_ids : [],
     kpi_targets,
+    last_run: raw.last_run != null ? String(raw.last_run) : null,
+    last_outcome: raw.last_outcome != null ? String(raw.last_outcome) : null,
+    kpi_snapshot:
+      raw.kpi_snapshot != null && typeof raw.kpi_snapshot === 'object' && !Array.isArray(raw.kpi_snapshot)
+        ? (raw.kpi_snapshot as Record<string, number>)
+        : null,
     created_at: String(raw.created_at ?? ''),
     updated_at: String(raw.updated_at ?? ''),
   }

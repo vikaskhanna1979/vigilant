@@ -11,10 +11,13 @@ Boilerplate for a **Programmable Network Portal** in the domain of service assur
 
 ## Architecture
 
-- **Portal**: Intent and KPI canvas, closed-loop designer, status dashboard, templates, AI chat, high-level view; **Ask AI** in each section.
-- **Backend**: Stateless FastAPI microservices (closed-loop, fault, catalog, template, status, intent, aggregation); API-first, resilience (circuit breaker, retries), async/events.
+- **Portal**: Intent and KPI canvas, closed-loop designer, status dashboard, templates, AI chat, high-level view; **Execution agents** section with A2A discover and trigger; **Ask AI** in each section.
+- **Backend**: Stateless FastAPI microservices: closed-loop-api (8000), fault-api (8001), catalog-api (8002), template-service (8003), status-service (8004), intent-service (8005), aggregation-service (8006), **closed-loop-executor** (8007), **orchestrator** (8008). API-first, resilience (circuit breaker, retries), async/events.
+- **Closed-loop execution**: Executor polls active loops and runs detect→analyze→decide→execute→verify; uses **MCP tools** (list_alarms, clear_alarm, update_loop_state, ingest_status, list_alerts, list_tickets). **Orchestrator** discovers execution agents via **A2A** (agent card) and invokes them in parallel on trigger (e.g. alarm).
 - **Agentic AI**: Intent, Fulfillment, Verification agents; intent fulfillment closed loop.
 - **Adapters**: Observability and ticketing via API or MCP; unified internal interface.
+
+See `documents/low-level-design.md` for component-level design, interfaces, and data flows.
 
 ## Quick Start
 
@@ -34,7 +37,7 @@ docker compose build
 docker compose up -d
 ```
 
-This starts: Postgres, Redis, RabbitMQ, closed-loop-api (8000), fault-api (8001), catalog-api (8002), template-service (8003), status-service (8004), intent-service (8005), aggregation-service (8006).
+This starts: Postgres, Redis, RabbitMQ, closed-loop-api (8000), fault-api (8001), catalog-api (8002), template-service (8003), status-service (8004), intent-service (8005), aggregation-service (8006), closed-loop-executor (8007), orchestrator (8008).
 
 **3. Build and run the UI on the host (no Docker)**
 
@@ -46,7 +49,7 @@ npm install
 npm run dev
 ```
 
-Portal runs at http://localhost:5173 and talks to the backend services on localhost (8000–8006). Set `VITE_INTENT_API_URL` and `VITE_AGGREGATION_API_URL` if you use different hosts/ports.
+Portal runs at http://localhost:5173 and talks to the backend services on localhost (8000–8008). Set `VITE_INTENT_API_URL`, `VITE_AGGREGATION_API_URL`, `VITE_CLOSED_LOOP_API_URL`, and `VITE_ORCHESTRATOR_API_URL` if you use different hosts/ports (see `portal/.env.example`).
 
 **Summary**
 
@@ -56,18 +59,19 @@ Portal runs at http://localhost:5173 and talks to the backend services on localh
 | Backend | `docker compose up -d` | All backend services in Docker |
 | UI | `cd portal && npm install && npm run dev` | Portal on host (Vite) |
 
-- API docs: http://localhost:8000/docs (closed-loop-api), and similar for 8001–8006.
-- Portal: http://localhost:5173 (Vite dev server).
+- API docs: http://localhost:8000/docs (closed-loop-api), and similar for 8001–8008 (fault, catalog, template, status, intent, aggregation, executor, orchestrator).
+- Portal: http://localhost:5173 (Vite dev server). Dashboard includes **Execution agents** and **Trigger run (alarm)** for A2A/orchestrator.
 
 ## Project Structure
 
-- `services/` – Backend microservices (FastAPI).
+- `services/` – Backend microservices (FastAPI): closed-loop-api, fault-api, catalog-api, template-service, status-service, intent-service, aggregation-service, **closed-loop-executor**, **orchestrator**.
 - `adapters/` – Observability and ticketing adapters (API or MCP).
-- `portal/` – Frontend (React/Vue).
+- `portal/` – Frontend (React).
 - `schemas/` – YANG and TOSCA examples.
 - `libs/` – Shared DTOs, resilience, logging.
 - `deploy/` – Kubernetes, Dockerfiles, config.
-- `docs/` – Integration guide, runbooks, API overview.
+- `docs/` – Integration guide (API, MCP, A2A), runbooks, API overview.
+- `documents/` – High-level and low-level design (`closed-loop-telco-e2e.md`, `low-level-design.md`).
 
 ## Adapter Configuration
 

@@ -436,6 +436,28 @@
   font-size: 0.9rem;
   color: var(--muted-fg);
 }
+.dashboard-trigger-row {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.dashboard-trigger-btn {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  background: var(--accent-bg, #2563eb);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.dashboard-trigger-btn:hover:not(:disabled) { opacity: 0.9; }
+.dashboard-trigger-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.dashboard-trigger-msg {
+  font-size: 0.85rem;
+  color: var(--muted-fg);
+}
 
 .dashboard-main {
   display: grid;

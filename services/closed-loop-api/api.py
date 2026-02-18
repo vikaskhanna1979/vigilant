@@ -7,6 +7,7 @@ from schemas import (
     ClosedLoopCreate,
     ClosedLoopUpdate,
     ClosedLoopResponse,
+    ExecutionStateUpdate,
     LoopState,
     KpiTarget,
     LoopType,
@@ -39,6 +40,9 @@ def _to_response(rec: dict) -> ClosedLoopResponse:
         steps=rec.get("steps", []),
         kpi_ids=rec.get("kpi_ids", []),
         kpi_targets=[KpiTarget(**t) if isinstance(t, dict) else t for t in kpi_targets],
+        last_run=rec.get("last_run"),
+        last_outcome=rec.get("last_outcome"),
+        kpi_snapshot=rec.get("kpi_snapshot"),
         created_at=rec["created_at"],
         updated_at=rec["updated_at"],
     )
@@ -155,5 +159,28 @@ async def retry_loop(loop_id: UUID):
     if rec["state"] != LoopState.FAILED:
         raise HTTPException(status_code=400, detail="Only failed loops can be retried")
     rec["state"] = LoopState.ACTIVE
+    rec["updated_at"] = datetime.utcnow()
+    return _to_response(rec)
+
+
+@router.post("/{loop_id}/execution-state", response_model=ClosedLoopResponse)
+async def update_execution_state(loop_id: UUID, body: ExecutionStateUpdate):
+    """Set execution state (for executor only): executing, succeeded, failed."""
+    if loop_id not in _store:
+        raise HTTPException(status_code=404, detail="Closed loop not found")
+    rec = _store[loop_id]
+    if body.state not in (LoopState.EXECUTING, LoopState.SUCCEEDED, LoopState.FAILED):
+        raise HTTPException(status_code=400, detail="Execution state must be executing, succeeded, or failed")
+    if body.state == LoopState.EXECUTING and rec["state"] not in (LoopState.ACTIVE, LoopState.PAUSED):
+        raise HTTPException(status_code=400, detail="Only active or paused loops can transition to executing")
+    if body.state in (LoopState.SUCCEEDED, LoopState.FAILED) and rec["state"] != LoopState.EXECUTING:
+        raise HTTPException(status_code=400, detail="Only executing loops can transition to succeeded/failed")
+    rec["state"] = body.state
+    if body.last_run is not None:
+        rec["last_run"] = body.last_run
+    if body.last_outcome is not None:
+        rec["last_outcome"] = body.last_outcome
+    if body.kpi_snapshot is not None:
+        rec["kpi_snapshot"] = body.kpi_snapshot
     rec["updated_at"] = datetime.utcnow()
     return _to_response(rec)
